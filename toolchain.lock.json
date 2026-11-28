@@ -1,0 +1,24 @@
+{
+  "arduino_cli": {
+    "version": "1.6.0",
+    "archives": {
+      "Darwin-arm64": {
+        "file": "arduino-cli_1.6.0_macOS_ARM64.tar.gz",
+        "sha256": "dc70f037fcbc8e7add892282bed5bab5eac317ff00bf0dd2f21e4a8e1d338a1c"
+      },
+      "Darwin-x86_64": {
+        "file": "arduino-cli_1.6.0_macOS_64bit.tar.gz",
+        "sha256": "af6a30cf5f57cc076b45fe55c6fd389440156f70706e7f8d3302a11a9fe32913"
+      },
+      "Linux-x86_64": {
+        "file": "arduino-cli_1.6.0_Linux_64bit.tar.gz",
+        "sha256": "321ee249f44c78053234fec0f36101092bc6021bf24939e15e0cc2449c5ed250"
+      }
+    }
+  },
+  "esp32_core": "3.3.13",
+  "package_index": "https://espressif.github.io/arduino-esp32/package_esp32_index.json",
+  "fqbn": "esp32:esp32:XIAO_ESP32C3:CDCOnBoot=default,CPUFreq=160,FlashMode=qio,FlashFreq=80,FlashSize=4M,PartitionScheme=default,UploadSpeed=115200,DebugLevel=none",
+  "libraries": {"Adafruit NeoPixel": "1.15.6"},
+  "serial_baud": 115200
+}
