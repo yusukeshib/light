@@ -25,16 +25,10 @@ more than 3 hours old, a dim dot sweeps along the middle row.
 ### Wi-Fi setup
 
 The XIAO ESP32C3 has no on-board antenna; attach the U.FL antenna first.
-Only 2.4 GHz networks are supported. Wi-Fi credentials live in a git-ignored
-file:
-
-```sh
-cp firmware/light/secrets.example.h firmware/light/secrets.h
-open -e firmware/light/secrets.h   # set WIFI_SSID and WIFI_PASSWORD
-make upload
-```
-
-Without `secrets.h`, the firmware builds in preview mode.
+Only 2.4 GHz networks are supported. `.env` (committed) lists every setting
+with example values; put the real values in `.env.local` (git-ignored), which
+overrides `.env`. The build generates `firmware/light/secrets.h` (git-ignored)
+from them. If `WIFI_SSID` is empty, the firmware builds in preview mode.
 
 ### Previewing animations
 

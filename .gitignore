@@ -4,3 +4,4 @@ __pycache__/
 .DS_Store
 firmware/light/secrets.h
 preview/
+.env.local
