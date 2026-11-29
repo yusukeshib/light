@@ -18,7 +18,7 @@ constexpr uint16_t kLedCount = kLedsPerRow * kRows;  // 119
 // 12 V; raise it only after checking that wires and connectors stay cool.
 constexpr uint8_t kBrightness = 32;
 constexpr unsigned long kFrameIntervalMs = 20;
-constexpr uint16_t kHueStepPerFrame = 128;  // full cycle in about 10 seconds
+constexpr uint16_t kHueStepPerFrame = 512;  // full cycle in about 2.5 seconds
 
 Adafruit_NeoPixel strip(kLedCount, kDataPin, NEO_GRB + NEO_KHZ800);
 
