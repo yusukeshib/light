@@ -104,15 +104,15 @@ void Effects::render(Scene scene, unsigned long nowMs, const LightSettings &sett
 
   switch (scene) {
     case Scene::Solid:
-      fill(frame, settings.color);
+      fill(frame, settings.color());
       break;
     case Scene::Rain:
       // Drops fall over the solid color so the room stays lit while raining.
-      fill(frame, settings.color);
+      fill(frame, settings.color());
       rain(dt, frame);
       // Same average light as the solid color, so switching is not noticeable
       // as a brightness change.
-      normalize(frame, averageLevel(settings.color), kMaxGain);
+      normalize(frame, averageLevel(settings.color()), kMaxGain);
       break;
     case Scene::Waiting:
       fill(frame, Rgb{0, 0, 0});
