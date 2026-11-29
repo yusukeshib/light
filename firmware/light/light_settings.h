@@ -15,13 +15,13 @@ struct LightSettings {
   // Hue in degrees, 0-360: 0 red, 60 yellow, 120 green, 240 blue.
   float hue = 30.0f;
   // Saturation, 0-1: 0 is white, 1 is the pure hue.
-  float saturation = 0.65f;
+  float saturation = 1.0f;
   // Global LED brightness, 0-255. At 32, a full white frame is estimated at
   // roughly 0.4 A at 12 V; raise it only after checking wires stay cool.
   uint8_t brightness = 32;
 
   // The solid color at full value (0-255 per channel, before brightness).
-  // The defaults give a warm white of about (255, 172, 89).
+  // The defaults give orange (255, 128, 0).
   Rgb color() const {
     float h = fmodf(hue, 360.0f);
     if (h < 0.0f) {

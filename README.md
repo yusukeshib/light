@@ -16,7 +16,7 @@ after 1 minute on failure. The animation loop never waits for the network.
 
 Hue (0-360°), saturation (0-1), and brightness (0-255) come from
 `LightSettings` in `firmware/light/light_settings.h` (defaults: hue 30°,
-saturation 0.65, brightness 32, a warm white).
+saturation 1, brightness 32, orange).
 They are plain runtime variables so a later smart-lighting feature can change
 them. The rain animation is scaled every frame to the same average R, G, B
 level as the solid color, so switching between them does not change the
