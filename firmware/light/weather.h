@@ -28,3 +28,11 @@ void startWeatherTask(const char *ssid, const char *password);
 // Returns the latest weather, or an invalid Weather if none is available or
 // the last successful fetch is too old.
 Weather latestWeather();
+
+enum class LinkStatus : uint8_t {
+  Connecting,  // first connection attempt still in progress
+  Failed,      // latest Wi-Fi connection or weather fetch failed
+  Ok,          // latest weather fetch succeeded
+};
+
+LinkStatus linkStatus();

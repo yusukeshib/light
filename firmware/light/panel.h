@@ -19,4 +19,5 @@ using Frame = Rgb[kPanelRows][kPanelColumns];
 uint16_t panelIndex(uint16_t x, uint16_t y);
 
 void panelBegin();
-void panelShow(const Frame &frame);
+// brightness is the global 0-255 scale applied to every LED.
+void panelShow(const Frame &frame, uint8_t brightness);

@@ -14,6 +14,7 @@ namespace {
 
 SemaphoreHandle_t gMutex = nullptr;
 Weather gWeather;
+LinkStatus gStatus = LinkStatus::Connecting;
 const char *gSsid = nullptr;
 const char *gPassword = nullptr;
 
@@ -77,9 +78,11 @@ bool fetchWeather(Weather &out) {
 void weatherTask(void *) {
   for (;;) {
     unsigned long waitMs = kWeatherRetryMs;
+    bool ok = false;
     if (ensureWifi()) {
       Weather fresh;
       if (fetchWeather(fresh)) {
+        ok = true;
         xSemaphoreTake(gMutex, portMAX_DELAY);
         gWeather = fresh;
         xSemaphoreGive(gMutex);
@@ -88,6 +91,9 @@ void weatherTask(void *) {
         waitMs = kWeatherRefreshMs;
       }
     }
+    xSemaphoreTake(gMutex, portMAX_DELAY);
+    gStatus = ok ? LinkStatus::Ok : LinkStatus::Failed;
+    xSemaphoreGive(gMutex);
     vTaskDelay(pdMS_TO_TICKS(waitMs));
   }
 }
@@ -142,4 +148,14 @@ Weather latestWeather() {
     copy.valid = false;
   }
   return copy;
+}
+
+LinkStatus linkStatus() {
+  if (gMutex == nullptr) {
+    return LinkStatus::Connecting;
+  }
+  xSemaphoreTake(gMutex, portMAX_DELAY);
+  const LinkStatus status = gStatus;
+  xSemaphoreGive(gMutex);
+  return status;
 }

@@ -1,12 +1,14 @@
-// Weather display for a 17 x 7 WS2815 panel driven by a XIAO ESP32C3.
+// Rain-aware light for a 17 x 7 WS2815 panel driven by a XIAO ESP32C3.
 //
 // A background task fetches the current New York City weather from Open-Meteo
-// every 15 minutes; the main loop animates it. See README for wiring and setup.
+// every 15 minutes. The panel shows a solid color, or a rain animation while it
+// rains. See README for wiring and setup.
 
 #include <Arduino.h>
 
 #include "config.h"
 #include "effects.h"
+#include "light_settings.h"
 #include "panel.h"
 #include "weather.h"
 
@@ -23,6 +25,7 @@
 
 constexpr bool kPreview = LIGHT_PREVIEW || !LIGHT_HAS_SECRETS;
 
+LightSettings gLightSettings;
 Effects gEffects;
 Frame gFrame;
 
@@ -61,7 +64,22 @@ void loop() {
     Serial.printf("light: running, scene %s, uptime=%lu ms\n", sceneName(scene), now);
   }
 
-  gEffects.render(scene, now, gFrame);
-  panelShow(gFrame);
+  gEffects.render(scene, now, gLightSettings, gFrame);
+  if (!kPreview) {
+    // Status indicator in the top-right LED: yellow while first connecting,
+    // red while Wi-Fi or the weather fetch fails, off when everything is fine.
+    Rgb &indicator = gFrame[0][kPanelColumns - 1];
+    switch (linkStatus()) {
+      case LinkStatus::Connecting:
+        indicator = Rgb{255, 160, 0};
+        break;
+      case LinkStatus::Failed:
+        indicator = Rgb{255, 0, 0};
+        break;
+      case LinkStatus::Ok:
+        break;
+    }
+  }
+  panelShow(gFrame, gLightSettings.brightness);
   delay(kFrameIntervalMs);
 }

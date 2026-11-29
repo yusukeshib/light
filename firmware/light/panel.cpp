@@ -25,12 +25,13 @@ uint16_t panelIndex(uint16_t x, uint16_t y) {
 
 void panelBegin() {
   gStrip.begin();
-  gStrip.setBrightness(kBrightness);
   gStrip.clear();
   gStrip.show();
 }
 
-void panelShow(const Frame &frame) {
+void panelShow(const Frame &frame, uint8_t brightness) {
+  // Set before the pixels: NeoPixel scales colors when they are stored.
+  gStrip.setBrightness(brightness);
   for (uint16_t y = 0; y < kPanelRows; ++y) {
     for (uint16_t x = 0; x < kPanelColumns; ++x) {
       const Rgb &c = frame[y][x];

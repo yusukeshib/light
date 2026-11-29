@@ -1,26 +1,31 @@
 # light
 
 An electronics project that drives a WS2815 LED strip with a Seeed Studio
-XIAO ESP32C3. The firmware shows the current New York City weather as one of
-four animations on a 17 × 7 LED panel. See "Current wiring" below.
+XIAO ESP32C3. The 17 × 7 LED panel works as a light that shows whether it is
+raining in New York City. See "Current wiring" below.
 
-## Weather display
+## Rain-aware light
 
 A background task connects to Wi-Fi and fetches the current weather from
 [Open-Meteo](https://open-meteo.com/) (no API key) every 15 minutes, retrying
 after 1 minute on failure. The animation loop never waits for the network.
 
-| Animation | WMO weather codes |
-| --- | --- |
-| Clear: shimmering yellow to orange | 0-2 (clear, mainly clear, partly cloudy) |
-| Cloudy: slowly drifting grays | 3, 45, 48, and unknown codes |
-| Rain: blue drops falling | 51-67, 80-82, 95-99 (drizzle, rain, showers, thunderstorms) |
-| Snow: white flakes drifting down | 71-77, 85, 86 |
+- Raining (WMO codes 51-67, 80-82, 95-99: drizzle, rain, showers,
+  thunderstorms): blue drops fall over the solid color.
+- Anything else (clear, cloudy, fog, snow): a solid color.
 
-Every frame is scaled so the average R, G, B level is the same (60 of 255
-before the global brightness of 32/255), so the panel gives steady light like
-a lamp. Until the first weather arrives, or if the last successful fetch is
-more than 3 hours old, a dim dot sweeps along the middle row.
+Brightness and color come from `LightSettings` in
+`firmware/light/light_settings.h` (defaults: brightness 32/255, warm white).
+They are plain runtime variables so a later smart-lighting feature can change
+them. The rain animation is scaled every frame to the same average R, G, B
+level as the solid color, so switching between them does not change the
+amount of light.
+
+Until the first weather arrives, or if the last successful fetch is more than
+3 hours old, all LEDs stay off. The top-right LED is a status indicator:
+yellow during the first connection attempt, red while the latest Wi-Fi
+connection or weather fetch has failed (it stays red during retries), and off
+when the latest fetch succeeded.
 
 ### Wi-Fi setup
 
@@ -30,10 +35,10 @@ with example values; put the real values in `.env.local` (git-ignored), which
 overrides `.env`. The build generates `firmware/light/secrets.h` (git-ignored)
 from them. If `WIFI_SSID` is empty, the firmware builds in preview mode.
 
-### Previewing animations
+### Previewing
 
-- On the panel: `make upload PREVIEW=1` cycles through the four animations,
-  10 seconds each, without Wi-Fi.
+- On the panel: `make upload PREVIEW=1` alternates between the solid color
+  and rain, 10 seconds each, without Wi-Fi.
 - On the computer: `make preview-video` runs the same animation code on the
   host and writes `preview/weather.mp4` (one pixel per LED, scaled 5×; needs a
   C++ compiler and ffmpeg). Colors are shown before the global brightness.
