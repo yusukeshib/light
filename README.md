@@ -1,9 +1,48 @@
 # light
 
 An electronics project that drives a WS2815 LED strip with a Seeed Studio
-XIAO ESP32C3. The current firmware shows a horizontal rainbow gradient across
-the panel that scrolls sideways once every ~2.5 seconds (brightness 32/255).
-See "Current wiring" below.
+XIAO ESP32C3. The firmware shows the current New York City weather as one of
+four animations on a 17 × 7 LED panel. See "Current wiring" below.
+
+## Weather display
+
+A background task connects to Wi-Fi and fetches the current weather from
+[Open-Meteo](https://open-meteo.com/) (no API key) every 15 minutes, retrying
+after 1 minute on failure. The animation loop never waits for the network.
+
+| Animation | WMO weather codes |
+| --- | --- |
+| Clear: shimmering yellow to orange | 0-2 (clear, mainly clear, partly cloudy) |
+| Cloudy: slowly drifting grays | 3, 45, 48, and unknown codes |
+| Rain: blue drops falling | 51-67, 80-82, 95-99 (drizzle, rain, showers, thunderstorms) |
+| Snow: white flakes drifting down | 71-77, 85, 86 |
+
+Every frame is scaled so the average R, G, B level is the same (60 of 255
+before the global brightness of 32/255), so the panel gives steady light like
+a lamp. Until the first weather arrives, or if the last successful fetch is
+more than 3 hours old, a dim dot sweeps along the middle row.
+
+### Wi-Fi setup
+
+The XIAO ESP32C3 has no on-board antenna; attach the U.FL antenna first.
+Only 2.4 GHz networks are supported. Wi-Fi credentials live in a git-ignored
+file:
+
+```sh
+cp firmware/light/secrets.example.h firmware/light/secrets.h
+open -e firmware/light/secrets.h   # set WIFI_SSID and WIFI_PASSWORD
+make upload
+```
+
+Without `secrets.h`, the firmware builds in preview mode.
+
+### Previewing animations
+
+- On the panel: `make upload PREVIEW=1` cycles through the four animations,
+  10 seconds each, without Wi-Fi.
+- On the computer: `make preview-video` runs the same animation code on the
+  host and writes `preview/weather.mp4` (one pixel per LED, scaled 5×; needs a
+  C++ compiler and ffmpeg). Colors are shown before the global brightness.
 
 ## Development environment
 
@@ -30,12 +69,15 @@ make build
 | Arduino CLI | 1.6.0 |
 | Espressif Arduino ESP32 core | 3.3.13 |
 | Adafruit NeoPixel | 1.15.6 |
+| ArduinoJson | 7.4.3 |
 
 The CLI is downloaded from the official release into `.arduino/bin/` after
 SHA-256 verification. A Homebrew CLI is left untouched. The core, libraries,
 and configuration are also isolated in `.arduino/` so they do not mix with a
 regular Arduino IDE setup. The firmware uses Adafruit NeoPixel to drive the
-strip.
+strip and ArduinoJson to parse weather data. The partition scheme is
+`min_spiffs` (1.9 MB app) because Wi-Fi and TLS do not fit comfortably in the
+default 1.2 MB app partition.
 
 ## Uploading to the board
 
@@ -50,9 +92,9 @@ make monitor
 
 `make upload` always recompiles and overwrites the program on the connected
 board. `make setup` and `make build` never upload.
-The monitor prints `light: rainbow, 119 LEDs, brightness=32/255, ...` every
-second. The D2 toggle program used to check the pin with a multimeter is in
-commit `ed74818`.
+The monitor shows Wi-Fi status, each weather fetch, scene changes, and a
+heartbeat every 30 seconds. Earlier test programs are in the history: the D2
+multimeter toggle (`ed74818`) and the rainbow (`8150770`).
 
 The port is selected automatically when exactly one serial port has USB
 VID/PID `303A:1001`. Other Espressif boards use the same ID, so connect only

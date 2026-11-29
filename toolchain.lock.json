@@ -18,7 +18,7 @@
   },
   "esp32_core": "3.3.13",
   "package_index": "https://espressif.github.io/arduino-esp32/package_esp32_index.json",
-  "fqbn": "esp32:esp32:XIAO_ESP32C3:CDCOnBoot=default,CPUFreq=160,FlashMode=qio,FlashFreq=80,FlashSize=4M,PartitionScheme=default,UploadSpeed=115200,DebugLevel=none",
-  "libraries": {"Adafruit NeoPixel": "1.15.6"},
+  "fqbn": "esp32:esp32:XIAO_ESP32C3:CDCOnBoot=default,CPUFreq=160,FlashMode=qio,FlashFreq=80,FlashSize=4M,PartitionScheme=min_spiffs,UploadSpeed=115200,DebugLevel=none",
+  "libraries": {"Adafruit NeoPixel": "1.15.6", "ArduinoJson": "7.4.3"},
   "serial_baud": 115200
 }

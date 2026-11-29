@@ -1,59 +1,67 @@
-#include <Adafruit_NeoPixel.h>
+// Weather display for a 17 x 7 WS2815 panel driven by a XIAO ESP32C3.
+//
+// A background task fetches the current New York City weather from Open-Meteo
+// every 15 minutes; the main loop animates it. See README for wiring and setup.
+
 #include <Arduino.h>
 
-// Rainbow gradient across the 7-row zigzag panel (17 LEDs per row, 119 total).
-//
-// Data enters at the right end of the top row and snakes down, so even rows
-// (0, 2, 4, 6) run right-to-left and odd rows run left-to-right. Each LED is
-// mapped to its physical column so the rainbow runs horizontally across the
-// panel and scrolls slowly.
-//
-// Wiring (see README): D2 -> SN74AHCT125N 1A (pin 2), 1Y (pin 3) -> 330 ohm ->
-// strip DI. Strip BI -> GND. Strip power comes from the 12 V adapter directly.
-constexpr uint8_t kDataPin = D2;
-constexpr uint16_t kLedsPerRow = 17;
-constexpr uint16_t kRows = 7;
-constexpr uint16_t kLedCount = kLedsPerRow * kRows;  // 119
-// Out of 255. At 32 the whole rainbow is estimated to draw well under 0.5 A at
-// 12 V; raise it only after checking that wires and connectors stay cool.
-constexpr uint8_t kBrightness = 32;
-constexpr unsigned long kFrameIntervalMs = 20;
-constexpr uint16_t kHueStepPerFrame = 512;  // full cycle in about 2.5 seconds
+#include "config.h"
+#include "effects.h"
+#include "panel.h"
+#include "weather.h"
 
-Adafruit_NeoPixel strip(kLedCount, kDataPin, NEO_GRB + NEO_KHZ800);
+#if __has_include("secrets.h")
+#include "secrets.h"
+#define LIGHT_HAS_SECRETS 1
+#else
+#define LIGHT_HAS_SECRETS 0
+#endif
 
-// Physical column (0 = left end, kLedsPerRow - 1 = right end) of a data index.
-uint16_t columnOf(uint16_t index) {
-  const uint16_t row = index / kLedsPerRow;
-  const uint16_t pos = index % kLedsPerRow;
-  return (row % 2 == 0) ? (kLedsPerRow - 1 - pos) : pos;
+#ifndef LIGHT_PREVIEW
+#define LIGHT_PREVIEW 0
+#endif
+
+constexpr bool kPreview = LIGHT_PREVIEW || !LIGHT_HAS_SECRETS;
+
+Effects gEffects;
+Frame gFrame;
+
+Scene previewScene(unsigned long nowMs) {
+  constexpr size_t kCount = sizeof(kPreviewScenes) / sizeof(kPreviewScenes[0]);
+  return kPreviewScenes[(nowMs / kPreviewSceneMs) % kCount];
 }
 
 void setup() {
   Serial.begin(115200);
-  strip.begin();
-  strip.setBrightness(kBrightness);
-  strip.clear();
-  strip.show();
+  panelBegin();
+  if (!LIGHT_HAS_SECRETS) {
+    Serial.println("light: secrets.h not found; showing preview (see README)");
+  }
+#if LIGHT_HAS_SECRETS
+  if (!kPreview) {
+    startWeatherTask(WIFI_SSID, WIFI_PASSWORD);
+  }
+#endif
 }
 
 void loop() {
-  static uint16_t hueOffset = 0;
-  static unsigned long lastLogMs = 0;
-
-  for (uint16_t i = 0; i < kLedCount; ++i) {
-    const uint16_t hue =
-        hueOffset + static_cast<uint32_t>(columnOf(i)) * 65536UL / kLedsPerRow;
-    strip.setPixelColor(i, strip.gamma32(strip.ColorHSV(hue)));
-  }
-  strip.show();
-  hueOffset += kHueStepPerFrame;
+  static Scene lastScene = Scene::Waiting;
+  static bool logged = false;
+  static unsigned long lastHeartbeatMs = 0;
 
   const unsigned long now = millis();
-  if (now - lastLogMs >= 1000) {
-    lastLogMs = now;
-    Serial.printf("light: rainbow, %u LEDs, brightness=%u/255, uptime=%lu ms\n",
-                  kLedCount, kBrightness, now);
+  const Scene scene = kPreview ? previewScene(now) : sceneFor(latestWeather());
+  if (!logged || scene != lastScene) {
+    Serial.printf("light: %sscene %s\n", kPreview ? "preview " : "", sceneName(scene));
+    lastScene = scene;
+    logged = true;
   }
+  if (now - lastHeartbeatMs >= 30000) {
+    lastHeartbeatMs = now;
+    Serial.printf("light: running, scene %s, uptime=%lu ms\n", sceneName(scene), now);
+  }
+
+  gEffects.render(scene, now, gFrame);
+  panelShow(gFrame);
   delay(kFrameIntervalMs);
 }

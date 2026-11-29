@@ -120,8 +120,12 @@ def port():
 def build():
     check_dependencies()
     # Clean build avoids reusing artifacts from an earlier dependency/configuration set.
+    flags = []
+    if os.environ.get("PREVIEW", "") not in ("", "0"):
+        print("Building preview firmware (cycles through all weather animations)", flush=True)
+        flags = ["--build-property", "compiler.cpp.extra_flags=-DLIGHT_PREVIEW=1"]
     run("compile", "--fqbn", LOCK["fqbn"], "--clean", "--jobs", "4",
-        "--warnings", "default", "--build-path", str(BUILD), str(SKETCH))
+        "--warnings", "default", *flags, "--build-path", str(BUILD), str(SKETCH))
 
 
 def main():
