@@ -1,8 +1,10 @@
 # light
 
 Seeed Studio XIAO ESP32C3 と WS2815 LED テープを使う電子工作。
-まずは USB だけで、ESP32 から毎秒ログを出すところまで確認します。
-現在のプログラムは外部 GPIO を操作せず、LED テープを点灯しません。
+現在のプログラムは USB だけで動き、LED データ線に使う予定の D2（GPIO4）を
+2 秒ごとに HIGH（約 3.3V）/ LOW（0V）へ切り替えます。テスターで D2 の
+はんだ付けと出力を確認するためのもので、LED テープはまだ点灯しません。
+D2 にはテスター以外を接続しないでください。
 
 ## 開発環境
 
@@ -46,7 +48,12 @@ make monitor
 
 `make upload` は毎回コンパイルし、接続した基板の既存プログラムを上書きします。
 `make setup` と `make build` は書き込みません。
-モニターには `light: hello from ESP32-C3, uptime=... ms` が毎秒出る想定です。
+モニターには `light: D2 HIGH (about 3.3V), uptime=... ms` と
+`light: D2 LOW (0V), uptime=... ms` が 2 秒ごとに交互に出る想定です。
+テスターを直流電圧（`V⎓`）にし、黒を GND、赤を D2 に当てると、
+表示に合わせて約 3.3V と 0V が切り替わります。
+自動レンジのテスターでは 3.3V が短くしか見えないことがあります。その場合は
+`light.ino` の `kHoldHigh` を `true` にして書き込むと、D2 を HIGH に固定できます。
 
 USB の VID/PID が `303A:1001` のポートが1つだけなら自動選択します。
 この ID は他の Espressif 基板でも使われるため、対象の XIAO だけをつないでください。
