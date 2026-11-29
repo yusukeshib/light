@@ -1,14 +1,15 @@
 # light
 
-Seeed Studio XIAO ESP32C3 と WS2815 LED テープを使う電子工作。
-現在のプログラムは、パネルの左右方向に虹色のグラデーションを表示し、約 2.5 秒で1周するように
-横へ流します（明るさ 32/255）。配線は下の「現在の配線」を参照。
+An electronics project that drives a WS2815 LED strip with a Seeed Studio
+XIAO ESP32C3. The current firmware shows a horizontal rainbow gradient across
+the panel that scrolls sideways once every ~2.5 seconds (brightness 32/255).
+See "Current wiring" below.
 
-## 開発環境
+## Development environment
 
-macOS（Apple Silicon / Intel）、または Linux x86_64。Python 3.9 以上、
-`make`、初回ダウンロード用のインターネット接続が必要です。
-初回の ESP32 ツール取得には数 GB の空き容量と時間が必要です。
+macOS (Apple Silicon / Intel) or Linux x86_64. Requires Python 3.9 or later,
+`make`, and an internet connection for the first download. The first ESP32
+toolchain download needs several GB of free space and some time.
 
 ```sh
 cd ~/projects/light
@@ -18,40 +19,45 @@ make ports
 make build
 ```
 
-ポートの誤選択を防ぐロジックは `make test` で検証できます（実機不要）。
+`make test` checks the logic that prevents selecting the wrong serial port
+(no hardware needed).
 
-`make setup` は `toolchain.lock.json` のバージョンで環境を準備します。
+`make setup` prepares the environment with the versions in
+`toolchain.lock.json`.
 
-| 対象 | 固定バージョン |
+| Component | Pinned version |
 | --- | --- |
 | Arduino CLI | 1.6.0 |
 | Espressif Arduino ESP32 core | 3.3.13 |
 | Adafruit NeoPixel | 1.15.6 |
 
-CLI は公式リリースを SHA-256 検証して `.arduino/bin/` へ取得します。
-Homebrew の CLI は変更しません。コア・ライブラリ・設定も `.arduino/` 内に
-分離し、通常の Arduino IDE 環境と混ざらないようにします。
-NeoPixel は次の LED 制御段階に備えた依存です。現在の USB テストでは使いません。
+The CLI is downloaded from the official release into `.arduino/bin/` after
+SHA-256 verification. A Homebrew CLI is left untouched. The core, libraries,
+and configuration are also isolated in `.arduino/` so they do not mix with a
+regular Arduino IDE setup. The firmware uses Adafruit NeoPixel to drive the
+strip.
 
-## 実機へ書き込む
+## Uploading to the board
 
-XIAO をデータ通信対応の USB ケーブルでパソコンにつなぎます。
-この段階は USB 以外の配線を外して行います。
+Connect the XIAO to the computer with a USB cable that supports data.
+If the LED strip is connected, power the strip first (see "Current wiring").
 
 ```sh
 make upload
 make monitor
-# Ctrl-C でログ表示を終了
+# Press Ctrl-C to stop the log
 ```
 
-`make upload` は毎回コンパイルし、接続した基板の既存プログラムを上書きします。
-`make setup` と `make build` は書き込みません。
-モニターには `light: rainbow, 119 LEDs, brightness=32/255, ...` が毎秒出ます。
-D2 をテスターで確認するための切り替えプログラムは、コミット `ed74818` にあります。
+`make upload` always recompiles and overwrites the program on the connected
+board. `make setup` and `make build` never upload.
+The monitor prints `light: rainbow, 119 LEDs, brightness=32/255, ...` every
+second. The D2 toggle program used to check the pin with a multimeter is in
+commit `ed74818`.
 
-USB の VID/PID が `303A:1001` のポートが1つだけなら自動選択します。
-この ID は他の Espressif 基板でも使われるため、対象の XIAO だけをつないでください。
-複数台ある場合や異なるポートの場合は明示します。
+The port is selected automatically when exactly one serial port has USB
+VID/PID `303A:1001`. Other Espressif boards use the same ID, so connect only
+the target XIAO. With several boards or a different port, specify it
+explicitly.
 
 ```sh
 make ports
@@ -59,55 +65,61 @@ make upload PORT=/dev/cu.usbmodem1101
 make monitor PORT=/dev/cu.usbmodem1101
 ```
 
-ポート名はパソコンや接続状態で変わります。Linux では通常 `/dev/ttyACM0` などです。
-Linux のシリアルデバイスのアクセス権は OS 側で準備してください。
-USB CDC、CPU、フラッシュ、パーティション、書き込み速度は lock ファイルの
-`fqbn` に固定しています。USB CDC の `default` は、このコアでは有効を意味します。
+Port names depend on the computer and connection state. On Linux they are
+usually like `/dev/ttyACM0`. Set up serial device permissions on Linux at the
+OS level. USB CDC, CPU, flash, partition, and upload speed are pinned in the
+`fqbn` of the lock file. With this core, USB CDC `default` means enabled.
 
-## 再現の範囲
+## Reproducibility scope
 
-同じソース、依存のバージョン、基板設定でビルドする構成です。
-異なる OS や絶対パスでのバイナリ完全一致を保証するものではありません。
-Python / make / OS 自体は固定していません。公式配布元が利用できることも必要です。
-ライブラリを増やす際は依存ライブラリも lock ファイルに明示してください。
-コアや CLI を更新する際はバージョンと必要なハッシュを変更し、`.arduino/` を
-作り直してビルドを検証します。`make clean` は `build/` だけを削除します。
+Builds use the same sources, dependency versions, and board settings. Bitwise
+identical binaries across different operating systems or absolute paths are
+not guaranteed. Python, make, and the OS itself are not pinned, and the
+official distribution servers must be reachable. When adding a library, also
+list its dependencies in the lock file. When updating the core or the CLI,
+change the versions and required hashes, rebuild `.arduino/`, and verify the
+build. `make clean` deletes only `build/`.
 
-## 現在の配線（USB 給電での点灯テスト）
+## Current wiring (lighting test with USB power)
 
-XIAO は USB から給電し、SN74AHCT125N は XIAO の 5V ピンから給電します。
-LED テープは 12V アダプターから直接給電し、12V はブレッドボードを通しません。
+The XIAO is powered over USB, and the SN74AHCT125N is powered from the XIAO's
+5V pin. The LED strip is powered directly from the 12V adapter; 12V never goes
+through the breadboard.
 
-| 接続元 | 接続先 |
+| From | To |
 | --- | --- |
-| XIAO 5V | ブレッドボード + 列 |
-| XIAO GND | ブレッドボード − 列 |
-| XIAO D2（GPIO4） | SN74AHCT125N 2 番（1A） |
-| SN74AHCT125N 14 番（VCC） | + 列。100nF を 14 番と − 列の間に配置 |
-| SN74AHCT125N 7 番（GND） | − 列 |
-| SN74AHCT125N 1, 4, 5, 9, 10, 12, 13 番 | − 列（1OE を有効化、未使用入力を固定） |
-| SN74AHCT125N 3 番（1Y） | 330Ω を通してテープ DI |
-| テープ BI | − 列 |
-| テープ +12V / GND | DC コネクター + / −（22AWG） |
-| DC コネクター − | ブレッドボード − 列（信号の基準としての GND 共通） |
+| XIAO 5V | Breadboard + rail |
+| XIAO GND | Breadboard − rail |
+| XIAO D2 (GPIO4) | SN74AHCT125N pin 2 (1A) |
+| SN74AHCT125N pin 14 (VCC) | + rail, with a 100nF capacitor between pin 14 and the − rail |
+| SN74AHCT125N pin 7 (GND) | − rail |
+| SN74AHCT125N pins 1, 4, 5, 9, 10, 12, 13 | − rail (enables 1OE and ties unused inputs) |
+| SN74AHCT125N pin 3 (1Y) | Strip DI through a 330Ω resistor |
+| Strip BI | − rail |
+| Strip +12V / GND | DC connector + / − (22AWG) |
+| DC connector − | Breadboard − rail (common ground as the signal reference) |
 
-テープは 7 列のジグザグ配置で、LED 数は 1 列 17 個 × 7 列 = 119 個（点灯で確認済み）。
-入力端の 4 本ははんだ不要のクリップで挙んでいます。初回は DI の接触不良で点灯せず、
-線を置き直して点灯しました。点灯しないときは、まずクリップの接触を疑います。
-電源はアダプター → USB の順に入れ、USB → アダプターの順に切ります。
-全体を明るくする前に、電流上限と配線・コネクターの発熱を確認します。
+The strip is laid out in 7 zigzag rows: 17 LEDs per row × 7 rows = 119 LEDs
+(confirmed by lighting). The four input wires are held in a solderless clip.
+On the first attempt the strip did not light because of a poor DI contact;
+reseating the wire fixed it. If the strip does not light, check the clip
+contact first.
+Power on in the order adapter → USB, and power off in the order USB → adapter.
+Before raising the overall brightness, set a current limit and check that the
+wires and connectors do not heat up.
 
-## ハードウェアの予定
+## Hardware plan
 
-- XIAO ESP32C3：USB テスト後、5V の外部給電へ移行。
-- WS2815：12V 電源で駆動。長さ 2m。実物の密度・LED 数は配線時に確認。
-- SN74AHCT125N：ESP32 の 3.3V データ信号を 5V に変換。
-- 12V → 5V コンバーター：XIAO とレベルシフター用。
-- 1N5819：XIAO の外部5V給電経路に使用。
+- XIAO ESP32C3: move from USB power to an external 5V supply.
+- WS2815: driven from a 12V supply, 2m long, 119 LEDs.
+- SN74AHCT125N: converts the ESP32's 3.3V data signal to 5V.
+- 12V → 5V converter: powers the XIAO and the level shifter.
+- 1N5819: used in the XIAO's external 5V supply path.
 
-12V を XIAO に直接接続しないこと。LED の電源電流はブレッドボードを通しません。
+Never connect 12V directly to the XIAO. LED supply current does not go through
+the breadboard.
 
-## 公式資料
+## References
 
 - [Arduino CLI](https://docs.arduino.cc/arduino-cli/getting-started)
 - [ESP32 Arduino core](https://github.com/espressif/arduino-esp32)
