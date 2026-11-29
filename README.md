@@ -18,9 +18,8 @@ Hue (0-360°), saturation (0-1), and brightness (0-255) come from
 `LightSettings` in `firmware/light/light_settings.h` (defaults: hue 30°,
 saturation 1, brightness 32, orange).
 They are plain runtime variables so a later smart-lighting feature can change
-them. The rain animation is scaled every frame to the same average R, G, B
-level as the solid color, so switching between them does not change the
-amount of light.
+them. Rain drops simply replace the solid color where they are, so the light
+gets slightly dimmer while it rains.
 
 Until the first weather arrives, or if the last successful fetch is more than
 3 hours old, all LEDs stay off. The top-right LED is a status indicator:

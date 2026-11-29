@@ -8,15 +8,6 @@ float randomFloat(float low, float high) {
   return low + (high - low) * (static_cast<float>(random(0, 10001)) / 10000.0f);
 }
 
-float averageLevel(const Rgb &c) { return (c.r + c.g + c.b) / 3.0f; }
-
-// Moves dst toward c by k (0..1).
-void blend(Rgb &dst, const Rgb &c, float k) {
-  dst.r += (c.r - dst.r) * k;
-  dst.g += (c.g - dst.g) * k;
-  dst.b += (c.b - dst.b) * k;
-}
-
 void fill(Frame &frame, const Rgb &c) {
   for (uint16_t y = 0; y < kPanelRows; ++y) {
     for (uint16_t x = 0; x < kPanelColumns; ++x) {
@@ -25,42 +16,11 @@ void fill(Frame &frame, const Rgb &c) {
   }
 }
 
-// Blends a point at a fractional row position into the two nearest rows.
-void splatRow(Frame &frame, int x, float y, const Rgb &c, float k) {
-  const int y0 = static_cast<int>(floorf(y));
-  const float fy = y - y0;
-  if (y0 >= 0 && y0 < static_cast<int>(kPanelRows)) {
-    blend(frame[y0][x], c, k * (1.0f - fy));
-  }
-  if (y0 + 1 >= 0 && y0 + 1 < static_cast<int>(kPanelRows)) {
-    blend(frame[y0 + 1][x], c, k * fy);
-  }
-}
-
-// Scales the frame so the average of all R, G, B values equals targetLevel,
-// keeping the emitted light constant whatever the animation shows.
-void normalize(Frame &frame, float targetLevel, float maxGain) {
-  // Two passes: clipping at 255 lowers the average, so correct once more.
-  for (int pass = 0; pass < 2; ++pass) {
-    float sum = 0.0f;
-    for (uint16_t y = 0; y < kPanelRows; ++y) {
-      for (uint16_t x = 0; x < kPanelColumns; ++x) {
-        sum += averageLevel(frame[y][x]);
-      }
-    }
-    const float mean = sum / kLedCount;
-    if (mean <= 0.01f) {
-      return;
-    }
-    const float gain = fminf(targetLevel / mean, maxGain);
-    for (uint16_t y = 0; y < kPanelRows; ++y) {
-      for (uint16_t x = 0; x < kPanelColumns; ++x) {
-        Rgb &c = frame[y][x];
-        c.r = fminf(c.r * gain, 255.0f);
-        c.g = fminf(c.g * gain, 255.0f);
-        c.b = fminf(c.b * gain, 255.0f);
-      }
-    }
+// Paints the LED in the row containing y (no blending between rows).
+void paintRow(Frame &frame, int x, float y, const Rgb &c) {
+  const int row = static_cast<int>(floorf(y));
+  if (row >= 0 && row < static_cast<int>(kPanelRows)) {
+    frame[row][x] = c;
   }
 }
 
@@ -110,9 +70,6 @@ void Effects::render(Scene scene, unsigned long nowMs, const LightSettings &sett
       // Drops fall over the solid color so the room stays lit while raining.
       fill(frame, settings.color());
       rain(dt, frame);
-      // Same average light as the solid color, so switching is not noticeable
-      // as a brightness change.
-      normalize(frame, averageLevel(settings.color()), kMaxGain);
       break;
     case Scene::Waiting:
       fill(frame, Rgb{0, 0, 0});
@@ -146,8 +103,9 @@ void Effects::rain(float dt, Frame &frame) {
       continue;
     }
     const int x = static_cast<int>(d.x);
-    splatRow(frame, x, d.y, dropColor, 1.0f);
-    splatRow(frame, x, d.y - 1.0f, dropColor, 1.0f);  // tail, fully dark too
-    splatRow(frame, x, d.y - 2.0f, dropColor, 1.0f);
+    // Head plus a two-row tail, all the same solid blue.
+    paintRow(frame, x, d.y, dropColor);
+    paintRow(frame, x, d.y - 1.0f, dropColor);
+    paintRow(frame, x, d.y - 2.0f, dropColor);
   }
 }

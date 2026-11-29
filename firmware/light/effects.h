@@ -32,7 +32,6 @@ class Effects {
   };
 
   static constexpr int kMaxDrops = 32;
-  static constexpr float kMaxGain = 8.0f;  // limits boosting of nearly black frames
 
   void rain(float dt, Frame &frame);
 
