@@ -29,9 +29,7 @@ void panelBegin() {
   gStrip.show();
 }
 
-void panelShow(const Frame &frame, uint8_t brightness) {
-  // Set before the pixels: NeoPixel scales colors when they are stored.
-  gStrip.setBrightness(brightness);
+void panelShow(const Frame &frame) {
   for (uint16_t y = 0; y < kPanelRows; ++y) {
     for (uint16_t x = 0; x < kPanelColumns; ++x) {
       const Rgb &c = frame[y][x];

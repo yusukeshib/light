@@ -91,8 +91,9 @@ void Effects::rain(float dt, Frame &frame) {
       }
     }
   }
-  // Pure blue (#0000FF) drops over the solid color.
-  const Rgb dropColor{0, 0, 255};
+  // Fixed blue, independent of the background brightness. This equals pure
+  // blue (#0000FF) at the earlier global brightness of 32/255.
+  const Rgb dropColor{0, 0, 32};
   for (Drop &d : drops_) {
     if (!d.active) {
       continue;

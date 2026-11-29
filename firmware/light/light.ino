@@ -69,17 +69,18 @@ void loop() {
     // Status indicator in the top-right LED: yellow while first connecting,
     // red while Wi-Fi or the weather fetch fails, off when everything is fine.
     Rgb &indicator = gFrame[0][kPanelColumns - 1];
+    // Dim fixed levels (the earlier global brightness of 32/255 applied).
     switch (linkStatus()) {
       case LinkStatus::Connecting:
-        indicator = Rgb{255, 160, 0};
+        indicator = Rgb{32, 20, 0};
         break;
       case LinkStatus::Failed:
-        indicator = Rgb{255, 0, 0};
+        indicator = Rgb{32, 0, 0};
         break;
       case LinkStatus::Ok:
         break;
     }
   }
-  panelShow(gFrame, gLightSettings.brightness);
+  panelShow(gFrame);
   delay(kFrameIntervalMs);
 }

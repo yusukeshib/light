@@ -14,9 +14,10 @@ after 1 minute on failure. The animation loop never waits for the network.
   thunderstorms): pure blue (#0000FF) drops fall over the solid color.
 - Anything else (clear, cloudy, fog, snow): a solid color.
 
-Hue (0-360°), saturation (0-1), and brightness (0-255) come from
-`LightSettings` in `firmware/light/light_settings.h` (defaults: hue 30°,
-saturation 1, brightness 32, orange).
+The background color is set as hue (0-360°), saturation (0-1), and
+brightness (0-255) in `LightSettings` in `firmware/light/light_settings.h`
+(defaults: hue 0°, saturation 0, brightness 16, a dim white). Brightness applies
+only to the background; rain drops and the status LED use fixed dim levels.
 They are plain runtime variables so a later smart-lighting feature can change
 them. Rain drops simply replace the solid color where they are, so the light
 gets slightly dimmer while it rains.
