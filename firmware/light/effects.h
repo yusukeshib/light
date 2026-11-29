@@ -8,7 +8,7 @@
 
 enum class Scene : uint8_t {
   Solid,    // not raining: solid color from LightSettings
-  Rain,     // raining: blue drops falling over the solid color
+  Rain,     // raining: pure blue drops falling over the solid color
   Waiting,  // no (recent) weather data yet: all LEDs off
 };
 

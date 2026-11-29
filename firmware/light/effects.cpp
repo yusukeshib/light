@@ -121,7 +121,7 @@ void Effects::render(Scene scene, unsigned long nowMs, const LightSettings &sett
 }
 
 void Effects::rain(float dt, Frame &frame) {
-  spawnAccumulator_ += 14.0f * dt;  // drops per second
+  spawnAccumulator_ += 8.0f * dt;  // drops per second
   while (spawnAccumulator_ >= 1.0f) {
     spawnAccumulator_ -= 1.0f;
     for (Drop &d : drops_) {
@@ -129,23 +129,25 @@ void Effects::rain(float dt, Frame &frame) {
         d.active = true;
         d.x = static_cast<float>(random(0, kPanelColumns));
         d.y = -1.0f;
-        d.speed = randomFloat(8.0f, 11.0f);
+        d.speed = randomFloat(4.0f, 6.0f);
         break;
       }
     }
   }
-  const Rgb dropColor{40, 110, 255};
+  // Pure blue (#0000FF) drops over the solid color.
+  const Rgb dropColor{0, 0, 255};
   for (Drop &d : drops_) {
     if (!d.active) {
       continue;
     }
     d.y += d.speed * dt;
-    if (d.y - 1.0f > kPanelRows) {
+    if (d.y - 2.0f > kPanelRows) {
       d.active = false;
       continue;
     }
     const int x = static_cast<int>(d.x);
     splatRow(frame, x, d.y, dropColor, 1.0f);
-    splatRow(frame, x, d.y - 1.0f, dropColor, 0.4f);  // short tail
+    splatRow(frame, x, d.y - 1.0f, dropColor, 1.0f);  // tail, fully dark too
+    splatRow(frame, x, d.y - 2.0f, dropColor, 1.0f);
   }
 }

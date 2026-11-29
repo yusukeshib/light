@@ -11,7 +11,7 @@ A background task connects to Wi-Fi and fetches the current weather from
 after 1 minute on failure. The animation loop never waits for the network.
 
 - Raining (WMO codes 51-67, 80-82, 95-99: drizzle, rain, showers,
-  thunderstorms): blue drops fall over the solid color.
+  thunderstorms): pure blue (#0000FF) drops fall over the solid color.
 - Anything else (clear, cloudy, fog, snow): a solid color.
 
 Brightness and color come from `LightSettings` in
